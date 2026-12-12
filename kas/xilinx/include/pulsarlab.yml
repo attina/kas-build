@@ -1,0 +1,8 @@
+header:
+  version: 21
+
+repos:
+  meta-pulsarlab:
+    url: git@github.com:attina/meta-pulsarlab.git
+    branch: main
+    path: layers/meta-pulsarlab

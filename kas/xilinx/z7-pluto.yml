@@ -1,0 +1,9 @@
+header:
+  version: 21
+  includes:
+    - include/local.yml
+    - include/oe.yml
+    - include/xilinx.yml
+    - include/pulsarlab.yml
+
+machine: z7-pluto
