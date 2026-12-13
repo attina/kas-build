@@ -12,6 +12,8 @@ local_conf_header:
     CONF_VERSION = "2"
     PACKAGE_CLASSES = "package_deb"
     INIT_MANAGER = "systemd"
+    # meta-xilinx-core systemd patch already upstream in scarthgap systemd 255.22
+    BBMASK += "meta-xilinx-core/recipes-core/systemd/systemd_%.bbappend"
     EXTRA_IMAGE_FEATURES ?= " \
         ssh-server-dropbear \
         allow-empty-password \
