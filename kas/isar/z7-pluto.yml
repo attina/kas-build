@@ -3,7 +3,7 @@ header:
 
 build_system: isar
 
-distro: debian-bookworm
+distro: debian-trixie
 machine: z7-pluto
 target: pulsarlab-image
 
