@@ -1,0 +1,28 @@
+header:
+  version: 21
+
+build_system: isar
+
+distro: debian-bookworm
+machine: z7-pluto
+target: pulsarlab-image
+
+repos:
+  isar:
+    url: https://github.com/ilbers/isar.git
+    tag: v1.2
+    path: layers/isar
+    layers:
+      meta:
+
+  meta-pulsarlab:
+    url: git@github.com:attina/meta-pulsarlab.git
+    branch: isar
+    path: layers/meta-pulsarlab
+
+local_conf_header:
+  base: |
+    ISAR_CROSS_COMPILE = "1"
+    USERS += "root"
+    USER_root[password] ??= "pulsarlab"
+    USER_root[flags] += "clear-text-password"
