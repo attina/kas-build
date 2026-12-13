@@ -20,6 +20,9 @@ local_conf_header:
   rootlogin: |
     EXTRA_IMAGE_FEATURES += " allow-empty-password empty-root-password allow-root-login"
 
+  fix-nxp-patches: |
+    NXP_PATCHES ?= ""
+
   diskmon: |
     BB_DISKMON_DIRS ??= "\
         STOPTASKS,${TMPDIR},1G,100K \
