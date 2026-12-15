@@ -1,0 +1,14 @@
+#!/usr/bin/make -f
+
+include /usr/share/dpkg/buildtools.mk
+include /usr/share/dpkg/buildflags.mk
+
+%:
+	dh $@
+
+# The upstream link target emits rk_hciattach with an underscore.
+override_dh_auto_build:
+	$(MAKE) rtk_hciattach CC="$(CC) $(LDFLAGS)" CFLAGS="$(CPPFLAGS) $(CFLAGS) -D_GNU_SOURCE"
+
+override_dh_auto_install:
+	install -D -m 0755 rk_hciattach debian/rk-hciattach/usr/bin/rk-hciattach

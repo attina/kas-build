@@ -1,0 +1,7 @@
+header:
+  version: 21
+  includes:
+    - kas/isar/common.yml
+
+build_system: isar
+machine: ls1046apscb

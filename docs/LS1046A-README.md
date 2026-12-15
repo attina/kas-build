@@ -1,13 +1,107 @@
-# LS1046A Yocto Build Environment
+# LS1046A builds
 
-This document covers LS1046A platform boards maintained in this repository:
+## Debian root filesystem with the QorIQ BSP
 
-- `ls1046apscb`
-- `ls1046apscbc`
-- `ls1046apscbx5`
-- `ls1046apxcp`
+Set `board` to `ls1046apscb`, `ls1046apscbc`, `ls1046apscbx5`,
+`ls1046apxcp`, or `ls1046ardb`. Each Isar configuration builds a Debian
+Trixie arm64 root filesystem. Debian provides the GPIO tools (`gpiod`
+and its `libgpiod3` dependency), `lsb-release`, udev and NetworkManager.
+The board package `ls1046a-net-rules` installs Freescale's DPAA and XFI2 udev
+rules so network profiles can use names such as `fm1-mac6` with the QorIQ
+kernel. Use `nmcli device status` to see the ports exposed by the selected DTB.
 
-The build system is based on Yocto and Kas. LS1046A board support is provided through the NXP QorIQ related layers and Picocom metadata.
+```sh
+board=ls1046apscb
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build "kas/isar/nxp/$board.yml"
+rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
+```
+
+Use the firmware and boot archive from a qualified BSP release for the same
+board and boot medium. That release supplies the RCW, TF-A, U-Boot, FMan
+firmware, kernel, DTBs and matching modules. Keep its kernel and DTB together
+with any signed boot headers. Systems that enforce IMA appraisal also require a
+root filesystem prepared for their signing policy.
+
+On an already provisioned card, the root partition can be updated independently.
+The default U-Boot scripts select partition 4 on the four Picocom boards and
+partition 3 on the NXP RDB. Confirm `devpart_root` against the actual media
+layout before writing. In the following example set `disk` to the destination
+card and `boot_archive` to the boot tarball from the BSP release installed on
+that card. The installer replaces the contents of the selected root partition.
+
+```sh
+rootpart=4                         # use 3 for the RDB default
+sudo ./flex-installer -d "$disk" -R "$rootpart" -r "$rootfs"
+```
+
+Before the first boot, identify the root partition on the destination card. Set
+`root_device` to the row whose `PARTN` matches `rootpart`.
+
+```sh
+lsblk -o PATH,PARTN,SIZE,LABEL,MOUNTPOINTS "$disk"
+root_mount=$(mktemp -d)
+sudo mount "$root_device" "$root_mount"
+```
+
+Copy the module tree from the **same boot archive as the kernel on the card**.
+
+```sh
+mountpoint -q "$root_mount" &&
+    sudo tar -xzf "$boot_archive" -C "$root_mount/usr/lib" ./modules
+```
+
+Install any out-of-tree modules before generating the module index. For
+applications that open `/dev/crypto`, the BSP supplies a kernel-release-specific
+`kernel-module-cryptodev-*.deb`. Extract the module from that package on the
+host (`driver_deb` is its path, `release` is the full kernel release directory
+name from the boot archive). The PCIe PC802 driver, if used, also needs its
+matching module and the BSP's `pc802.img` and `pc802.ssbl` files installed
+under `/usr/lib/firmware/pico/`. Keep any additional board firmware requested
+by the kernel under `/usr/lib/firmware/` at the path specified by the driver.
+
+```sh
+(
+    set -e
+    mountpoint -q "$root_mount"
+    test -d "$root_mount/usr/lib/modules/$release/kernel"
+    driver_stage=$(mktemp -d)
+    dpkg-deb -x "$driver_deb" "$driver_stage"
+    sudo install -Dm 0644 "$driver_stage/lib/modules/$release/updates/cryptodev.ko" \
+        "$root_mount/usr/lib/modules/$release/updates/cryptodev.ko"
+)
+```
+
+Index the modules and provision the root password for the serial console before
+unmounting the card.
+
+```sh
+(
+    set -e
+    mountpoint -q "$root_mount"
+    for modules in "$root_mount"/usr/lib/modules/*; do
+        sudo depmod -b "$root_mount" "${modules##*/}"
+    done
+    sudo systemd-firstboot --root="$root_mount" --force --prompt-root-password
+) && sudo umount "$root_mount"
+```
+
+After boot, load `cryptodev` with `modprobe cryptodev` if the application uses
+`/dev/crypto`. Check the kernel ABI, device tree and APT.
+
+```sh
+uname -r
+test -d "/lib/modules/$(uname -r)"
+ip -brief link
+tr -d '\0' </proc/device-tree/model
+dpkg --print-architecture
+apt update
+```
+
+## Yocto BSP build and legacy image
+
+The existing `kas/nxp/*.yml` entries and commands below describe the Yocto
+workflow. Boot artifacts built there can be paired with the Isar root filesystem.
+The package feed examples in this section apply to the legacy Yocto image.
 
 ### Build Rootfs
 ```

@@ -33,4 +33,5 @@ bblayers_conf_header:
     BBFILES ?= ""
 
 distro: poky
+machine: pc805
 target: picocom-image

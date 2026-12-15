@@ -1,13 +1,96 @@
-# RK3576 Yocto Build Environment
+# RK3576 builds
 
 This document covers RK3576 platform boards maintained in this repository:
 
 - `ok3576`
 - `rk3576acp`
 
-The build system is based on Yocto and Kas. RK3576 board support is provided through the Rockchip related layers and Picocom metadata.
+## Isar and Debian Trixie
 
-## Build
+Select `ok3576` or `rk3576acp`. Isar builds an arm64 root filesystem
+with APT configured for the public Debian repositories.
+
+```sh
+board=rk3576acp
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build "kas/isar/rockchip/$board.yml"
+isar_rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
+```
+
+### Install the root filesystem with the Rockchip BSP
+
+Start with media provisioned with the board's working loader, U-Boot and
+GPT layout. The existing U-Boot entry loads the FIT from
+`/boot/fitImage` on the partition named `rootfsA`. The FIT contains the
+board's kernel and DTB. Keep the U-Boot environment and loader partitions in
+place during a root filesystem upgrade. Use the flashing commands in the Yocto section with the complete Yocto disk images.
+
+Use a complete BSP release for this **same board**. Set `bsp_root` to the
+read-only mount of its rootfs ext4 image. When a Yocto build is available
+locally, its assembled `rootfs` directory also works. With GNU tar and
+`fdtget` (Debian package `device-tree-compiler`) installed on the host,
+export the boot configuration, FIT, matching modules, and board firmware.
+
+```sh
+bsp_root="$PWD/build/tmp/work/$board-poky-linux/core-image-base/1.0/rootfs"
+scripts/rockchip-bsp-archive.sh "$board" "$bsp_root" > "$board-bsp.tar.gz"
+```
+
+Mount the destination's empty ext4 `rootfsA` partition at `root_mount`
+on an offline system. Check the mounted device and its GPT partition name
+before extracting the two archives.
+
+```sh
+root_mount=/mnt/rockchip-root
+findmnt --mountpoint "$root_mount"
+lsblk -o NAME,PARTLABEL,FSTYPE,MOUNTPOINTS
+mountpoint -q "$root_mount" &&
+    sudo tar --numeric-owner --xattrs -xpf "$isar_rootfs" -C "$root_mount" &&
+    sudo tar --numeric-owner -xpf "$board-bsp.tar.gz" -C "$root_mount"
+```
+
+The BSP archive places modules and firmware under Debian's `/usr/lib` and
+carries the original kernel command line in `/boot/extlinux/extlinux.conf`.
+On first boot check the active release and device tree. Install Docker from
+APT on boards that host containers. Keeping it optional reduces the base
+image's storage requirement.
+
+```sh
+uname -r
+test -d "/lib/modules/$(uname -r)"
+tr -d '\0' </proc/device-tree/model
+apt update
+apt install docker.io
+```
+
+NetworkManager uses DHCP on an unconfigured Ethernet port. The legacy
+RK3576ACP and SCB6xx Yocto configuration assigned `172.16.16.16/24` to
+`eth0`. To retain that address, select the corresponding wired connection
+from the serial console and apply the deployment's gateway.
+
+```sh
+nmcli connection show
+nmcli connection modify "$connection" ipv4.method manual ipv4.addresses 172.16.16.16/24 ipv4.gateway 172.16.16.1
+nmcli connection up "$connection"
+```
+
+### RK3576ACP peripherals
+
+The BSP archive carries the RT kernel, matching PCIe/UIO modules, AP6256
+`bcmdhd` module, board calibration, firmware and module-loading settings.
+The Isar recipe for `rk-hciattach` builds the Rockchip UART utility from the
+BSP source against Trixie's libc. Wireless tools, BlueZ, NetworkManager and
+the board's networking and debugging packages come from Debian. The legacy
+`phytool` utility has no Trixie arm64 package in the main archive.
+
+Check `uname -r`, `modinfo bcmdhd`, `nmcli device` and `bluetoothctl list`
+on the target. Applications that use the legacy `/mnt/huge32m` hugetlbfs
+mount or performance governor should configure those for the deployed board.
+The legacy startup script also resizes a hard-coded MMC partition.
+
+## Yocto BSP build and flashing
+
+The Yocto configuration produces the existing Rockchip BSP and complete
+Yocto images with the original boot media layout.
 
 ### Get the Source Code
 

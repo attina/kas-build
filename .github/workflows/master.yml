@@ -1,71 +1,36 @@
-name: Matrix Yocto Builder
+name: Validate Isar boards
+
 on:
   push:
-    branches: [ master ]
+    branches: [master]
     paths:
-      - 'kas/**'           # Trigger on config changes
-      - 'meta-*/**'        # Trigger on layer updates
-      - 'recipes-*/**'     # Trigger on recipe modifications
-      - '!.github/**'      # Exclude workflow changes
+      - 'kas/isar/common.yml'
+      - 'kas/isar/nxp/**'
+      - 'kas/isar/rockchip/**'
+      - 'meta-kas-bsp/**'
+      - '.github/workflows/master.yml'
 
 env:
-  KAS_BUILD_DIR: build
-  KAS_LAYER_DIR: layers
+  KAS_BUILD_DIR: build-isar
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
-
     strategy:
-      matrix:
-        include:
-          - config: kas/rockchip/ok3576.yml
-            target: ok3576
-          - config: kas/nxp/ls1046apscb.yml
-            target: ls1046apscb
-          # - config: kas/picocom/pc805.yml
-          #   target: pc805
       fail-fast: false
-
+      matrix:
+        platform: [nxp, rockchip]
     steps:
-    - name: Install System Dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y build-essential chrpath cpio gawk
-
-    - name: Checkout Sources
-      uses: actions/checkout@v4
-      with:
-        submodules: 'recursive'
-        fetch-depth: 0
-
-    - name: Initialize Build Environment
-      run: |
-        mkdir -p ${{ env.KAS_BUILD_DIR }}
-
-    - name: Build Image
-      run: |
-        ./kas-container shell ${{ matrix.config }} -c "bitbake -n virtual/kernel"
-
-    - name: Layer State Cache
-      uses: actions/cache@v3
-      with:
-        path: |
-          ${{ env.KAS_BUILD_DIR }}/downloads
-          ${{ env.KAS_BUILD_DIR }}/sstate-cache
-          ${{ env.KAS_LAYER_DIR }}
-        key: ${{ runner.os }}-${{ matrix.config }}-${{ hashFiles(matrix.config) }}
-
-    - name: Store Output Images
-      if: ${{ success() }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{ matrix.target }}
-        path: ${{ env.KAS_BUILD_DIR }}/tmp/deploy/images/**/*
-        retention-days: 3
-        include-hidden-files: true
-
-    - name: Build Verification
-      run: |
-        ./kas-container dump ${{ matrix.config }}
-        ./kas-container shell ${{ matrix.config }} -c "bitbake-layers show-layers"
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - run: uv tool install kas==5.5
+      - name: Resolve the image task graph for each board
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          for config in kas/isar/"$PLATFORM"/*.yml; do
+            kas-container --isar build "$config" -- -n
+          done

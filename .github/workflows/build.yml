@@ -1,66 +1,54 @@
-name: Manual Yocto Build
+name: Build board image
+
 on:
   workflow_dispatch:
     inputs:
       config:
-        description: 'Config file path (e.g., kas/rockchip/ok3576.yml)'
+        description: 'Board config path'
         required: true
-        default: 'kas/rockchip/ok3576.yml'
+        default: 'kas/isar/nxp/ls1046apscb.yml'
       recipe:
-        description: 'Recipe to build (e.g., virtual/kernel)'
-        required: true
-        default: 'virtual/kernel'
+        description: 'Optional BitBake target (defaults to the image selected by the board)'
+        required: false
       clean_build:
-        description: 'Perform full clean rebuild'
+        description: 'Build without restoring cached downloads and sstate'
         type: boolean
         default: false
 
-env:
-  KAS_BUILD_DIR: build
-  KAS_LAYER_DIR: layers
+permissions:
+  contents: read
 
 jobs:
-  yocto-build:
+  build:
     runs-on: ubuntu-latest
-
+    env:
+      KAS_BUILD_DIR: build
+      CONFIG: ${{ inputs.config }}
+      RECIPE: ${{ inputs.recipe }}
     steps:
-    - name: Install System Dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y build-essential chrpath cpio gawk
-
-    - name: Checkout Repository
-      uses: actions/checkout@v4
-      with:
-        submodules: 'recursive'
-        fetch-depth: 0
-
-    - name: Clean Build Preparation
-      if: ${{ inputs.clean_build }}
-      run: |
-        rm -rf ${{ env.KAS_BUILD_DIR }}/*
-
-    - name: Initialize Build Environment
-      run: |
-        mkdir -p ${{ env.KAS_BUILD_DIR }}
-
-    - name: Execute Yocto Build
-      run: |
-        ./kas-container shell ${{ inputs.config }} -c "bitbake -n ${{ inputs.recipe }}"
-
-    - name: Cache Management
-      uses: actions/cache@v3
-      with:
-        path: |
-          ${{ env.KAS_BUILD_DIR }}/downloads
-          ${{ env.KAS_BUILD_DIR }}/sstate-cache
-          ${{ env.KAS_LAYER_DIR }}
-        key: ${{ runner.os }}-${{ hashFiles('external_layer.sha') }}-${{ hashFiles(inputs.config) }}
-
-    - name: Package Artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: yocto-images
-        path: ${{ env.KAS_BUILD_DIR }}/tmp/deploy/images/**/*
-        retention-days: 3
-        include-hidden-files: true
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+      - run: uv tool install kas==5.5
+      - uses: actions/cache@v4
+        if: ${{ !inputs.clean_build }}
+        with:
+          path: |
+            build/downloads
+            build/sstate-cache
+          key: ${{ runner.os }}-kas5.5-${{ inputs.config }}-${{ hashFiles('kas/**', 'meta-kas-bsp/**') }}
+      - name: Build configured target
+        run: |
+          args=()
+          if [[ -n "$RECIPE" ]]; then
+            args+=(--target "$RECIPE")
+          fi
+          kas-container build "${args[@]}" "$CONFIG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: board-image
+          path: build/tmp/deploy/images/
+          if-no-files-found: ${{ inputs.recipe == '' && 'error' || 'ignore' }}
+          retention-days: 3

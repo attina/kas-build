@@ -1,13 +1,54 @@
-# RK3399 Yocto Build Environment
+# RK3399 builds
 
 This document covers RK3399 platform boards maintained in this repository:
 
 - `scb600`
 - `scb605`
 
-The build system is based on Yocto and Kas. RK3399 board support is provided through the Rockchip related layers and Picocom metadata.
+## Isar and Debian Trixie
 
-## Build
+The Isar entry builds an arm64 root filesystem with packages from Debian.
+Set `board` to `scb600` or `scb605`. The existing OpenWrt and Yocto
+entries under `kas/rockchip/` retain their original build systems.
+
+```sh
+board=scb600
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build "kas/isar/rockchip/$board.yml"
+isar_rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
+```
+
+### Current Yocto FIT/extlinux layout
+
+```sh
+bsp_root="$PWD/build/tmp/work/$board-poky-linux/core-image-base/1.0/rootfs"
+scripts/rockchip-bsp-archive.sh "$board" "$bsp_root" > "$board-bsp.tar.gz"
+```
+
+Use the read-only mounted rootfs from the same board's BSP release as
+`bsp_root` if the Yocto work directory is unavailable. The archive contains
+the matching FIT with its SCB device tree, modules and firmware. Apply both
+archives to the empty
+`rootfsA` partition using the [Rockchip installation steps](RK3576-README.md#install-the-root-filesystem-with-the-rockchip-bsp).
+### openEuler 5.10 BSP with a separate boot.img
+
+Some SCB600/SCB605 releases have separate `uboot`, `trust`, `boot` and
+`rootfs` GPT partitions. The loader takes the kernel and DTB from `boot.img`
+and the kernel selects the root partition by PARTUUID. Check the actual
+partition names and PARTUUID with `lsblk -o NAME,PARTLABEL,PARTUUID,MOUNTPOINTS`.
+Keep the existing GPT identifiers and boot partitions. For this layout,
+extract the Debian rootfs onto the mounted, empty `rootfs` partition and
+copy the matching driver and firmware trees from the same board's offline
+BSP rootfs. The loader continues to supply the original kernel arguments.
+
+```sh
+bsp_root=/mnt/rockchip-bsp       # read-only rootfs from the installed BSP release
+root_mount=/mnt/rockchip-root    # empty destination root partition
+mountpoint -q "$root_mount" &&
+    sudo tar --numeric-owner --xattrs -xpf "$isar_rootfs" -C "$root_mount" &&
+    sudo cp -a "$bsp_root/lib/modules" "$bsp_root/lib/firmware" "$root_mount/usr/lib/"
+```
+
+## Yocto BSP build and flashing
 
 ### Get the Source Code
 

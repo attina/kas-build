@@ -7,7 +7,7 @@ Builds a 100% open-source Yocto (`scarthgap` LTS) image (`pulsarlab-image`) for 
 
 ## Build with `kas-container`
 ```bash
-./kas-container build kas/xilinx/z7-pluto.yml
+kas-container build kas/xilinx/z7-pluto.yml
 ```
 
 ## Outputs (`build/tmp/deploy/images/z7-pluto/`)

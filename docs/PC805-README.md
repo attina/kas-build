@@ -11,19 +11,21 @@ Here is a simple diagram show steps of system boot into Linux land.
 
 ![image](https://github.com/picocom-chips/kas-build/assets/149779491/5896b29d-159b-4323-a14b-b2b95f083a6f)
 
-## Build Images:
-PC805 build system is based on kas and Yocto. Kas-container is a script that allows you to run kas and yocto inside a Docker container without installing any dependencies on your host system. To use kas-container, you need to have Docker installed on your system and have access to the internet. 
-You can get a guide about how to install Docker at [Install Docker Engine](https://docs.docker.com/engine/install/).
-With this all-in-one build environment, you can create all the binaries which is necessary to boot a PC805 chip into Linux land.
-### Clone the Build System
-```
-git clone https://github.com/picocom-chips/kas-build.git
-```
-### Build the PC805 Images
-```
+## Build images
+
+The PC805 runs 32-bit RISC-V code (`rv32imafdc`). Debian 13 publishes its RISC-V packages for `riscv64`. An Isar build for this board would need a maintained RV32 APT archive containing the base system and applications compatible with the PC805 kernel. The downstream Debian RV32 port provides experimental images. [Debian 13 architectures](https://www.debian.org/releases/trixie/release-notes/whats-new.en.html#supported-architectures) · [Downstream RV32 port](https://github.com/yuzibo/riscv32)
+
+Use the Yocto configuration for the board. Both configurations build `picocom-image` for `pc805`. The release configuration below pins the vendor BSP to PC805 v1.4.1. Use `kas/picocom/pc805.yml` to track the BSP's master branch.
+
+With Docker running and uv available, install kas and build the release image.
+
+```sh
+uv tool install kas
+git clone https://github.com/attina/kas-build.git
 cd kas-build
-./kas-container build kas/picocom/pc805-rel.yml
+kas-container build kas/picocom/pc805-rel.yml
 ```
+
 Because the build system needs to clone plenty of repositories over the internet, the build may take several hours.
 ### Images Created by the Build
 If the build command finished without error, you can get the final image at the following folder `build/tmp/deploy/images/pc805`. The following images will be created:
@@ -508,7 +510,7 @@ saveenv
 ### Enter the Console of Kas Build System
 ```bash
 cd kas-build
-./kas-container shell kas/picocom/pc805-rel.yml
+kas-container shell kas/picocom/pc805-rel.yml
 # build Linux kernel
 bitbake virtual/kernel
 # build u-boot
@@ -517,13 +519,13 @@ bitbake u-boot-picocom
 ### Build Single Component Without Enter Kas Shell
 You also can build a single component without enter kas shell through oneline combined command. For example, you can build Linux kenrel with:
 ```
-./kas-container shell kas/picocom/pc805-rel.yml -c "bitbake virtual/kernel"
+kas-container shell kas/picocom/pc805-rel.yml -c "bitbake virtual/kernel"
 ```
 ## SDK of the PC805 Board
 If you want to use the riscv32 cross compiler out of the docker environment, you can build a SDK of PC805 board and use it in any Linux Distributions.
 ### Build the SDK
 ```
-./kas-container shell kas/picocom/pc805-rel.yml -c "bitbake picocom-image -c populate_sdk"
+kas-container shell kas/picocom/pc805-rel.yml -c "bitbake picocom-image -c populate_sdk"
 ```
 Once the build is finished without error, you can get the installable SDK from `build/tmp/deploy/sdk/poky-glibc-x86_64-picocom-image-riscv32-pc805-toolchain-4.0.13.sh`
 ### Install the SDK

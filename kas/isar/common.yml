@@ -1,0 +1,25 @@
+header:
+  version: 21
+
+distro: debian-trixie
+target: bsp-image
+
+repos:
+  kas-build:
+    layers:
+      meta-kas-bsp:
+  isar:
+    url: https://github.com/ilbers/isar.git
+    commit: 29580ffbbe795cd78b6c95314a8a20e2c6ef7be4  # v1.2
+    path: layers/isar
+    layers:
+      meta:
+
+bblayers_conf_header:
+  standard: |
+    BBPATH = "${TOPDIR}"
+    BBFILES ?= ""
+
+local_conf_header:
+  cross: |
+    ISAR_CROSS_COMPILE = "1"
