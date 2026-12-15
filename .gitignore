@@ -1,5 +1,7 @@
 /build/
 /build-isar/
-/layers/
+/layers/*
+!/layers/meta-isar-bsp/
+!/layers/meta-pico-isar/
 /poky/
 /tmp/

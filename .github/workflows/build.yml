@@ -6,7 +6,7 @@ on:
       config:
         description: 'Board config path'
         required: true
-        default: 'kas/isar/nxp/ls1046apscb.yml'
+        default: 'isar/nxp/ls1046apscb.yml'
       recipe:
         description: 'Optional BitBake target (defaults to the image selected by the board)'
         required: false
@@ -38,7 +38,7 @@ jobs:
           path: |
             build/downloads
             build/sstate-cache
-          key: ${{ runner.os }}-kas5.5-${{ inputs.config }}-${{ hashFiles('kas/**', 'meta-kas-bsp/**') }}
+          key: ${{ runner.os }}-kas5.5-${{ inputs.config }}-${{ hashFiles('kas/**', 'isar/**', 'layers/meta-isar-bsp/**', 'layers/meta-pico-isar/**') }}
       - name: Build configured target
         run: |
           args=()

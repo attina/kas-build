@@ -12,7 +12,7 @@ kernel. Use `nmcli device status` to see the ports exposed by the selected DTB.
 
 ```sh
 board=ls1046apscb
-KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build "kas/isar/nxp/$board.yml"
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar-privileged build "isar/nxp/$board.yml"
 rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
 ```
 

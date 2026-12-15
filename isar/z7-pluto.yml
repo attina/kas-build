@@ -1,7 +1,7 @@
 header:
   version: 21
 
-build_system: isar
+build_system: isar-privileged
 
 distro: debian-trixie
 machine: z7-pluto

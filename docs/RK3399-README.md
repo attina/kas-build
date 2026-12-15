@@ -13,7 +13,7 @@ entries under `kas/rockchip/` retain their original build systems.
 
 ```sh
 board=scb600
-KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build "kas/isar/rockchip/$board.yml"
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar-privileged build "isar/rockchip/$board.yml"
 isar_rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
 ```
 

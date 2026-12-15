@@ -1,7 +1,0 @@
-header:
-  version: 21
-  includes:
-    - kas/isar/common.yml
-
-build_system: isar
-machine: ok3576

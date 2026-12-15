@@ -7,7 +7,8 @@ target: bsp-image
 repos:
   kas-build:
     layers:
-      meta-kas-bsp:
+      layers/meta-isar-bsp:
+      layers/meta-pico-isar:
   isar:
     url: https://github.com/ilbers/isar.git
     commit: 29580ffbbe795cd78b6c95314a8a20e2c6ef7be4  # v1.2

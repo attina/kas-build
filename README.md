@@ -15,10 +15,10 @@ On a Linux host with Docker and uv, run the following from the repository root. 
 
 ```sh
 uv tool install kas==5.5
-KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar build kas/isar/nxp/ls1046apscb.yml
+KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar-privileged build isar/nxp/ls1046apscb.yml
 ```
 
-Select another board by changing the configuration to `kas/isar/<platform>/<board>.yml`. Keep the Isar build directory separate from the Yocto `build/` directory. The Debian rootfs archive is at `build-isar/tmp/deploy/images/<board>/bsp-image-debian-trixie-<board>.tar.gz`. Use the relevant board guide above to combine it with the BSP. The `kas/nxp/` and `kas/rockchip/` configurations still build the original BSP and Yocto images, including the RK3399 OpenWrt variants.
+Select another board by changing the configuration to `isar/<platform>/<board>.yml`. Keep the Isar build directory separate from the Yocto `build/` directory. The Debian rootfs archive is at `build-isar/tmp/deploy/images/<board>/bsp-image-debian-trixie-<board>.tar.gz`. Use the relevant board guide above to combine it with the BSP. The `kas/nxp/` and `kas/rockchip/` configurations still build the original BSP and Yocto images, including the RK3399 OpenWrt variants.
 
 Before the first boot, provision a serial console login on the **mounted target root filesystem**. For example, on a systemd host with the root partition mounted at `/mnt/target`, run the following to set its root password interactively.
 
@@ -27,6 +27,6 @@ mountpoint -q /mnt/target &&
     sudo systemd-firstboot --root=/mnt/target --force --prompt-root-password
 ```
 
-On the running board, `dpkg --print-architecture` should report `arm64`. Use `apt update && apt install gdb` as root to install a public package. To ship a package in every image, add its Debian binary package name to `IMAGE_PREINSTALL` in [bsp-image.bb](meta-kas-bsp/recipes-core/images/bsp-image.bb). The pinned Isar configuration supplies the Debian release, updates and security repositories. [Isar Trixie APT sources](https://github.com/ilbers/isar/blob/v1.2/meta/conf/distro/debian-trixie.list)
+On the running board, `dpkg --print-architecture` should report `arm64`. Use `apt update && apt install gdb` as root to install a public package. To ship a package in every image, add its Debian binary package name to `IMAGE_PREINSTALL` in [bsp-image.bb](layers/meta-isar-bsp/recipes-core/images/bsp-image.bb). The pinned Isar configuration supplies the Debian release, updates and security repositories. [Isar Trixie APT sources](https://github.com/ilbers/isar/blob/v1.2/meta/conf/distro/debian-trixie.list)
 
 The push workflow checks each NXP and Rockchip Isar image's BitBake task graph. Use the **Build board image** workflow to build and download an image for a selected configuration.

@@ -1,7 +1,7 @@
 header:
   version: 21
   includes:
-    - kas/isar/common.yml
+    - isar/common.yml
 
-build_system: isar
+build_system: isar-privileged
 machine: ls1046apxcp

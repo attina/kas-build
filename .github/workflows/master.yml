@@ -4,10 +4,11 @@ on:
   push:
     branches: [master]
     paths:
-      - 'kas/isar/common.yml'
-      - 'kas/isar/nxp/**'
-      - 'kas/isar/rockchip/**'
-      - 'meta-kas-bsp/**'
+      - 'isar/common.yml'
+      - 'isar/nxp/**'
+      - 'isar/rockchip/**'
+      - 'layers/meta-isar-bsp/**'
+      - 'layers/meta-pico-isar/**'
       - '.github/workflows/master.yml'
 
 env:
@@ -31,6 +32,6 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
-          for config in kas/isar/"$PLATFORM"/*.yml; do
-            kas-container --isar build "$config" -- -n
+          for config in isar/"$PLATFORM"/*.yml; do
+            kas-container --isar-privileged build "$config" -- -n
           done
