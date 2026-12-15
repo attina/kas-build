@@ -1,0 +1,17 @@
+[Unit]
+Description=Interactive First-Boot System Setup
+ConditionPathExists=!/etc/.firstboot-done
+After=systemd-user-sessions.service
+Before=getty@tty1.service serial-getty@ttyS0.service serial-getty@ttyS2.service serial-getty@ttyAMA0.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/firstboot-setup
+StandardInput=tty-force
+StandardOutput=inherit
+StandardError=inherit
+TTYPath=/dev/console
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,38 @@
+#!/bin/sh
+set -e
+
+if [ -f /etc/default/extlinux-config ]; then
+    . /etc/default/extlinux-config
+fi
+
+krel="$1"
+if [ -z "$krel" ]; then
+    krel=$(find /boot -maxdepth 1 \( -name 'vmlinux-*' -o -name 'vmlinuz-*' \) | \
+        sed 's|^/boot/vmlinu[xz]-||' | linux-version sort --reverse | head -n1)
+fi
+
+[ -n "$krel" ] || exit 0
+
+if [ -f "/boot/vmlinux-${krel}" ]; then
+    kernel="/boot/vmlinux-${krel}"
+elif [ -f "/boot/vmlinuz-${krel}" ]; then
+    kernel="/boot/vmlinuz-${krel}"
+else
+    exit 0
+fi
+
+mkdir -p /boot/extlinux
+{
+    echo "TIMEOUT ${EXTLINUX_TIMEOUT:-10}"
+    echo "DEFAULT ${EXTLINUX_LABEL:-default}"
+    echo ""
+    echo "LABEL ${EXTLINUX_LABEL:-default}"
+    echo "    LINUX ${kernel}"
+    if [ -n "${EXTLINUX_FDT}" ] && [ -f "/usr/lib/linux-image-${krel}/${EXTLINUX_FDT}" ]; then
+        echo "    FDT /usr/lib/linux-image-${krel}/${EXTLINUX_FDT}"
+    fi
+    if [ -f "/boot/initrd.img-${krel}" ]; then
+        echo "    INITRD /boot/initrd.img-${krel}"
+    fi
+    echo "    APPEND ${EXTLINUX_APPEND:-root=PARTLABEL=rootfsA rw rootwait}"
+} > /boot/extlinux/extlinux.conf

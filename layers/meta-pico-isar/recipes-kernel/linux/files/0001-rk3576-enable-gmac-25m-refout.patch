@@ -1,0 +1,75 @@
+From: Gavin Gao <attinagaoxu@gmail.com>
+Subject: [PATCH] net: phy: motorcomm: enable optional PHY input clock
+
+The common ethernet PHY binding already describes a single optional
+external input clock for PHYs using the "clocks" property. Some SoCs,
+such as Rockchip RK3576, provide the PHY reference clock from the CRU
+instead of a fixed crystal.
+
+Enable the optional clock during probe so boards can describe the CRU as
+the clock provider and the Motorcomm PHY as the clock consumer. This
+keeps the clock ownership out of the MAC driver and lets the clock
+framework keep the PHY reference clock enabled while the PHY device is
+bound.
+
+This is needed on a PicoCOM RK3576 ACP board using a Motorcomm YT8521
+PHY, where the RK3576 REFCLKO25M_GMAC0/1_OUT clock otherwise turns off
+as an unused clock after boot.
+
+Signed-off-by: Gavin Gao <attinagaoxu@gmail.com>
+---
+diff --git a/drivers/net/phy/motorcomm.c b/drivers/net/phy/motorcomm.c
+index b49897500a59..cbc2047a67cd 100644
+--- a/drivers/net/phy/motorcomm.c
++++ b/drivers/net/phy/motorcomm.c
+@@ -6,6 +6,7 @@
+  * Author: Frank <Frank.Sae@motor-comm.com>
+  */
+ 
++#include <linux/clk.h>
+ #include <linux/etherdevice.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+@@ -1039,6 +1040,19 @@ static int yt8531_set_ds(struct phy_device *phydev)
+ 	return 0;
+ }
+ 
++static int ytphy_probe_ext_clk(struct phy_device *phydev)
++{
++	struct device *dev = &phydev->mdio.dev;
++	struct clk *clk;
++
++	clk = devm_clk_get_optional_enabled(dev, NULL);
++	if (IS_ERR(clk))
++		return dev_err_probe(dev, PTR_ERR(clk),
++				     "failed to enable PHY clock\n");
++
++	return 0;
++}
++
+ /**
+  * yt8521_probe() - read chip config then set suitable polling_mode
+  * @phydev: a pointer to a &struct phy_device
+@@ -1061,6 +1075,10 @@ static int yt8521_probe(struct phy_device *phydev)
+ 
+ 	phydev->priv = priv;
+ 
++	ret = ytphy_probe_ext_clk(phydev);
++	if (ret)
++		return ret;
++
+ 	chip_config = ytphy_read_ext_with_lock(phydev, YT8521_CHIP_CONFIG_REG);
+ 	if (chip_config < 0)
+ 		return chip_config;
+@@ -1168,6 +1186,11 @@ static int yt8531_probe(struct phy_device *phydev)
+ 	struct device_node *node = phydev->mdio.dev.of_node;
+ 	u16 mask, val;
+ 	u32 freq;
++	int ret;
++
++	ret = ytphy_probe_ext_clk(phydev);
++	if (ret)
++		return ret;
+ 
+ 	if (of_property_read_u32(node, "motorcomm,clk-out-frequency-hz", &freq))
+ 		freq = YTPHY_DTS_OUTPUT_CLK_DIS;

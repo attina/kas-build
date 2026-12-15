@@ -1,0 +1,12 @@
+# Rockchip GPT disk layout for Isar-built U-Boot + Debian rootfs
+part loader1   --offset 64s    --fixed-size 3552K --fstype=none --part-name loader1   --source rawcopy --sourceparams="file=/usr/lib/u-boot/${MACHINE}/idbloader.img"
+part v_storage --offset 7168s  --fixed-size 256K  --fstype=none --part-name v_storage
+part reserved  --offset 7680s  --fixed-size 192K  --fstype=none --part-name reserved
+part reserved1 --offset 8064s  --fixed-size 32K   --fstype=none --part-name reserved1
+part uboot_env --offset 8128s  --fixed-size 32K   --fstype=none --part-name uboot_env
+part reserved2 --offset 8192s  --fixed-size 4096K --fstype=none --part-name reserved2
+part loader2   --offset 16384s --fixed-size 4096K --fstype=none --part-name loader2   --source rawcopy --sourceparams="file=/usr/lib/u-boot/${MACHINE}/u-boot.itb"
+part atf       --offset 24576s --fixed-size 4096K --fstype=none --part-name atf
+part /         --label rootfsA --active           --fstype=ext4 --part-name rootfsA   --source rootfs  --part-type b921b045-1df0-41c3-af44-4c6f280d3fae
+
+bootloader --ptable gpt

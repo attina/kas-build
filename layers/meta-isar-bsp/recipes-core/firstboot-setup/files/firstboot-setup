@@ -1,0 +1,52 @@
+#!/bin/sh
+set -e
+
+FLAG_FILE="/etc/.firstboot-done"
+[ ! -e "$FLAG_FILE" ] || exit 0
+
+exec </dev/console >/dev/console 2>&1
+
+echo ""
+echo "========================================"
+echo " Initial System Setup (First Boot)"
+echo "========================================"
+
+current_host=$(cat /etc/hostname 2>/dev/null || echo "debian")
+printf "Enter hostname [%s]: " "$current_host"
+read -r new_host || true
+if [ -n "$new_host" ]; then
+    echo "$new_host" > /etc/hostname
+    hostname "$new_host" || true
+    if grep -q '^127\.0\.1\.1' /etc/hosts 2>/dev/null; then
+        sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t${new_host}/" /etc/hosts
+    else
+        printf "127.0.1.1\t%s\n" "$new_host" >> /etc/hosts
+    fi
+fi
+
+echo ""
+echo "Set password for root:"
+while ! passwd root; do
+    echo "Password update failed, please try again."
+done
+
+echo ""
+printf "Create first non-root user (leave empty to skip): "
+read -r username || true
+if [ -n "$username" ]; then
+    if id "$username" >/dev/null 2>&1; then
+        echo "User '$username' already exists."
+    else
+        adduser --gecos "" "$username"
+        if getent group sudo >/dev/null 2>&1; then
+            usermod -aG sudo "$username"
+            echo "Added '$username' to sudo group."
+        fi
+    fi
+fi
+
+touch "$FLAG_FILE"
+sync
+echo ""
+echo "First-boot setup complete."
+echo ""
