@@ -9,5 +9,10 @@ inherit image
 IMAGE_PREINSTALL += "apt ca-certificates iproute2 kmod network-manager sudo"
 IMAGE_INSTALL += "firstboot-setup sshd-regen-keys"
 
-do_deploy[depends] += "${@'rockchip-rkbin-rk3576:do_deploy' if 'rk3576' in d.getVar('MACHINE') else ''}"
-do_deploy[depends] += "${@'rktools:do_deploy' if any(m in d.getVar('MACHINE') for m in ('rk3576', 'ok3576', 'scb600', 'scb605')) else ''}"
+RKBIN_DEPLOY_DEP = ""
+RKBIN_DEPLOY_DEP:rk3576acp = "rockchip-rkbin-rk3576:do_deploy rktools:do_deploy"
+RKBIN_DEPLOY_DEP:ok3576 = "rockchip-rkbin-rk3576:do_deploy rktools:do_deploy"
+RKBIN_DEPLOY_DEP:scb600 = "rockchip-rkbin-rk3399:do_deploy rktools:do_deploy"
+RKBIN_DEPLOY_DEP:scb605 = "rockchip-rkbin-rk3399:do_deploy rktools:do_deploy"
+
+do_deploy[depends] += "${RKBIN_DEPLOY_DEP}"

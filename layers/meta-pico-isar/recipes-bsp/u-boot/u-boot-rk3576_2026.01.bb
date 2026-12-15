@@ -4,7 +4,7 @@ LICENSE = "GPL-2.0-or-later"
 
 inherit u-boot
 
-COMPATIBLE_MACHINE = "^(rk3576acp)$"
+COMPATIBLE_MACHINE = "^(rk3576acp|ok3576)$"
 
 SRCREV = "127a42c7257a6ffbbd1575ed1cbaa8f5408a44b3"
 SRC_URI += " \
