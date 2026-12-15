@@ -16,6 +16,16 @@ KAS_BUILD_DIR="$PWD/build-isar" kas-container --isar-privileged build "isar/rock
 isar_rootfs="$PWD/build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.tar.gz"
 ```
 
+### Build a bootable `.wic` disk image (optional)
+
+When both the Isar rootfs (`build-isar/`) and the Yocto BSP (`build/`) are present locally, you can assemble a full bootable `.wic` (and `.wic.bmap`) directly without `sudo`:
+
+```sh
+scripts/rockchip-make-wic.sh "$board"
+```
+
+This outputs `build-isar/tmp/deploy/images/$board/bsp-image-debian-trixie-$board.wic` (with `idbloader.img`, `u-boot.itb`, and `rootfsA` containing `/boot/fitImage`, `/boot/extlinux/extlinux.conf`, kernel modules, and firmware), which can be flashed directly to eMMC/SD using `rkdeveloptool` or `upgrade_tool`.
+
 ### Install the root filesystem with the Rockchip BSP
 
 Start with media provisioned with the board's working loader, U-Boot and
