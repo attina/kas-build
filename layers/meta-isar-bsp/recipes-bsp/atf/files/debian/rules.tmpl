@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+
+ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+export CROSS_COMPILE=$(DEB_HOST_GNU_TYPE)-
+endif
+
+override_dh_auto_build:
+	@set -e; \
+	for entry in ${ATF_BOOT_TARGETS}; do \
+		mode="$${entry%%:*}"; \
+		rcw="$${entry#*:}"; \
+		if [ -f "$$rcw" ]; then \
+			$(MAKE) realclean; \
+			env -u CFLAGS -u LDFLAGS -u AS $(MAKE) $(PARALLEL_MAKE) \
+				HOSTCC=gcc all fip pbl \
+				PLAT=${ATF_PLATFORM} \
+				BOOT_MODE="$$mode" \
+				RCW="$$rcw" \
+				BL33="/usr/lib/u-boot/${MACHINE}/u-boot.bin"; \
+			cp "build/${ATF_PLATFORM}/release/bl2_$${mode}.pbl" "bl2_$${mode}.pbl"; \
+			cp "build/${ATF_PLATFORM}/release/fip.bin" "fip_uboot.bin"; \
+		fi; \
+	done
+
+override_dh_auto_install:
+	install -d debian/qoriq-atf-ls1046a/usr/lib/qoriq-atf/${MACHINE}
+	install -m 0644 bl2_*.pbl fip_uboot.bin debian/qoriq-atf-ls1046a/usr/lib/qoriq-atf/${MACHINE}/
+
+%:
+	dh $@

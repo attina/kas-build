@@ -1,0 +1,11 @@
+# LS1046A SD/eMMC bootable image layout (msdos partition table):
+#   4 KiB:   bl2_sd.pbl
+#   1 MiB:   fip_uboot.bin
+#   9 MiB:   fsl_fman_ucode_ls1046_r1.0_106_4_18.bin
+#   16 MiB+: rootfs (ext4)
+part PBL --source rawcopy --sourceparams="file=/usr/lib/qoriq-atf/${MACHINE}/bl2_sd.pbl" --no-table --align 4
+part FIP --source rawcopy --sourceparams="file=/usr/lib/qoriq-atf/${MACHINE}/fip_uboot.bin" --no-table --align 1024
+part FMAN-UCODE --source rawcopy --sourceparams="file=/usr/lib/fm-ucode/fsl_fman_ucode_ls1046_r1.0_106_4_18.bin" --no-table --align 9216
+part / --source rootfs --fstype=ext4 --label rootfs --align 16384
+
+bootloader --ptable msdos

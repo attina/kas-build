@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+override_dh_auto_build:
+	$(MAKE) PYTHON=python3 BOARDS="${RCW_FOLDER}"
+
+override_dh_auto_install:
+	$(MAKE) PYTHON=python3 BOARDS="${RCW_FOLDER}" DESTDIR=$(CURDIR)/debian/rcw-ls1046a/usr/lib/rcw/ install
+
+%:
+	dh $@
