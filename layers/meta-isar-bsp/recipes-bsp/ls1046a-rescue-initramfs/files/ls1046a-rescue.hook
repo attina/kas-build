@@ -1,0 +1,27 @@
+#!/bin/sh
+PREREQ=""
+prereqs() {
+    echo "$PREREQ"
+}
+case "${1:-}" in
+    prereqs)
+        prereqs
+        exit 0
+        ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+for bin in \
+    /sbin/parted /usr/sbin/parted \
+    /sbin/e2fsck /sbin/mkfs.ext4 \
+    /sbin/ethtool /usr/sbin/ethtool \
+    /usr/bin/curl \
+    /usr/sbin/flashcp /usr/sbin/mtd_debug \
+    /bin/tar /usr/bin/tar \
+    /bin/gzip /usr/bin/gzip
+do
+    if [ -x "$bin" ]; then
+        copy_exec "$bin"
+    fi
+done

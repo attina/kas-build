@@ -1,0 +1,17 @@
+#!/bin/sh
+PREREQ=""
+prereqs() {
+    echo "$PREREQ"
+}
+case "${1:-}" in
+    prereqs)
+        prereqs
+        exit 0
+        ;;
+esac
+
+if grep -qw "root=/dev/ram0" /proc/cmdline; then
+    echo "LS1046A QSPI rescue initramfs shell (root=/dev/ram0)"
+    export PATH="/sbin:/usr/sbin:/bin:/usr/bin"
+    exec /bin/sh </dev/console >/dev/console 2>&1
+fi

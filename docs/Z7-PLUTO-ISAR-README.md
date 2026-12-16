@@ -6,5 +6,5 @@ Builds a **Debian Trixie (`armhf`)** image using **ISAR `v1.2`** + `kas-containe
 
 ## Build
 ```bash
-kas-container --isar-privileged --ssh-dir ~/.ssh build isar/z7-pluto.yml
+kas-container --isar-privileged --ssh-dir ~/.ssh build isar/xilinx/z7-pluto.yml
 ```
